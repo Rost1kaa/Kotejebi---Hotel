@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 const localeOptions: { value: Locale; shortLabel: string }[] = [
   { value: "ka", shortLabel: "GE" },
-  { value: "en", shortLabel: "GB" }
+  { value: "en", shortLabel: "EN" }
 ];
 
 export function LanguageToggle({ className }: { className?: string }) {

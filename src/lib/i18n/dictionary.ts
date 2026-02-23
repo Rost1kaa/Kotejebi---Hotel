@@ -24,7 +24,7 @@
       loading: "იტვირთება...",
       viewAll: "ყველას ნახვა",
       georgianShort: "GE",
-      englishShort: "GB"
+      englishShort: "EN"
     },
     auth: {
       loginTitle: "ანგარიშში შესვლა",
@@ -245,7 +245,7 @@
       loading: "Loading...",
       viewAll: "View all",
       georgianShort: "GE",
-      englishShort: "GB"
+      englishShort: "EN"
     },
     auth: {
       loginTitle: "Sign in",
