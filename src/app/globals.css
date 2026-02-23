@@ -1,0 +1,43 @@
+﻿@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --accent: #86efac;
+  --lavender-50: #f5f3ff;
+  --lavender-100: #ede9fe;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-ka);
+  --font-english: var(--font-en);
+  --color-accent: var(--accent);
+}
+
+html,
+body {
+  min-height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: radial-gradient(circle at 10% 0%, #ecfdf5 0%, #ffffff 50%),
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  color: var(--foreground);
+}
+
+body {
+  font-family: var(--font-ka), "Noto Sans Georgian", sans-serif;
+}
+
+html[data-locale="en"] body {
+  font-family: var(--font-en), "Inter", sans-serif;
+}
+
+* {
+  border-color: rgb(226 232 240 / 1);
+}
+
+::selection {
+  background: rgb(34 197 94 / 0.25);
+}
