@@ -1,4 +1,4 @@
-import type { Locale } from "@/lib/i18n/types";
+﻿import type { Locale } from "@/lib/i18n/types";
 
 function formatInteger(value: number) {
   const absolute = Math.abs(Math.round(value));

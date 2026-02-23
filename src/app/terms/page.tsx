@@ -1,20 +1,124 @@
-﻿"use client";
-
-import { useLocale } from "@/lib/providers/LocaleProvider";
-
-export default function TermsPage() {
-  const { locale } = useLocale();
-
+﻿export default function TermsPage() {
   return (
-    <section className="mx-auto max-w-3xl space-y-4 rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm">
-      <h1 className="text-3xl font-bold text-slate-900">
-        {locale === "ka" ? "წესები და პირობები" : "Terms and Conditions"}
-      </h1>
-      <p className="text-sm text-slate-600">
-        {locale === "ka"
-          ? "ეს არის საჩვენებელი წესების გვერდი. რეალურ გამოყენებაში დაამატე სრული იურიდიული დოკუმენტი."
-          : "This is a placeholder terms page. Replace this with your full legal terms."}
-      </p>
+    <section className="mx-auto max-w-4xl space-y-6 rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-bold text-slate-900">წესები და პირობები</h1>
+        <p className="text-sm text-slate-500">ბოლო განახლება: 23 თებერვალი, 2026</p>
+        <p className="text-sm text-slate-600">
+          წინამდებარე წესები და პირობები არეგულირებს ვებგვერდ „კოტეჯების“ გამოყენებას. პლატფორმაზე
+          რეგისტრაციით ან გამოყენებით, თქვენ ადასტურებთ, რომ გაეცანით და ეთანხმებით ამ პირობებს.
+        </p>
+      </header>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">1. განმარტებები</h2>
+        <p>
+          „პლატფორმა“ ნიშნავს ვებგვერდს „კოტეჯები“, სადაც მომხმარებლები აქვეყნებენ გასაქირავებელ
+          კოტეჯებს და ათავსებენ შესაბამის ინფორმაციას.
+        </p>
+        <p>
+          „მომხმარებელი“ ნიშნავს ნებისმიერ ფიზიკურ ან იურიდიულ პირს, რომელიც იყენებს პლატფორმას.
+        </p>
+        <p>
+          „მასპინძელი“ ნიშნავს მომხმარებელს, რომელიც აქვეყნებს კოტეჯის განცხადებას. „სტუმარი“
+          ნიშნავს მომხმარებელს, რომელიც ეძებს და უკავშირდება მასპინძელს.
+        </p>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">2. მომხმარებლის პასუხისმგებლობა</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>მომხმარებელი ვალდებულია მიუთითოს ზუსტი, სრული და განახლებული ინფორმაცია.</li>
+          <li>ანგარიშის უსაფრთხოება (პაროლი, წვდომა) მთლიანად ეკისრება მომხმარებელს.</li>
+          <li>მომხმარებელი ვალდებულია არ გამოიყენოს პლატფორმა უკანონო მიზნებისთვის.</li>
+        </ul>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">3. განცხადების განთავსების წესები</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>განცხადებაში მითითებული აღწერა, ფოტოები და საკონტაქტო მონაცემები უნდა იყოს რეალური.</li>
+          <li>აკრძალულია სხვისი საკუთრების განცხადების გამოქვეყნება ნებართვის გარეშე.</li>
+          <li>აკრძალულია მოტყუების, თაღლითობის ან არასწორი ფასის მითითება მომხმარებელთა შეცდომაში შესაყვანად.</li>
+          <li>
+            პლატფორმა იტოვებს უფლებას წინასწარი შეტყობინების გარეშე წაშალოს განცხადება, რომელიც არღვევს
+            ამ წესებს ან მოქმედ კანონმდებლობას.
+          </li>
+        </ul>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">4. გადახდის პირობები (VIP, ტეგები)</h2>
+        <p>
+          პლატფორმაზე შესაძლებელია ფასიანი სერვისების შეძენა, მათ შორის VIP/VIP+/Premium პაკეტები და
+          პრიორიტეტული ტეგები კონკრეტული განცხადებებისთვის.
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>გადახდები მუშავდება Stripe-ის დაცული ინფრასტრუქტურით.</li>
+          <li>ღირებულება მითითებულია GEL-ში და შესაძლოა პერიოდულად განახლდეს.</li>
+          <li>გადახდის დასრულების შემდეგ პაკეტი ან ტეგი აქტიურდება შესაბამის ანგარიშზე/განცხადებაზე.</li>
+        </ul>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">5. თანხის დაბრუნების პოლიტიკა</h2>
+        <p>
+          ციფრული სერვისების (VIP პაკეტი, ტეგები) აქტივაციის შემდეგ თანხა, როგორც წესი, არ ბრუნდება,
+          გარდა შემთხვევისა, როდესაც:
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>გადახდის დუბლირება დადასტურდა სისტემურად;</li>
+          <li>სერვისი ტექნიკური ხარვეზის გამო არ გააქტიურდა პლატფორმის მიზეზით.</li>
+        </ul>
+        <p>
+          თანხის დაბრუნების მოთხოვნა უნდა გაიგზავნოს წერილობით მისამართზე: legal@kotejebi.ge.
+        </p>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">6. აკრძალული კონტენტი</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>უკანონო, შეურაცხმყოფელი, დისკრიმინაციული ან ძალადობის წამახალისებელი მასალა;</li>
+          <li>სხვისი ინტელექტუალური საკუთრების დარღვევით განთავსებული ფოტო/ტექსტი;</li>
+          <li>ყალბი ტელეფონი, მისამართი ან ფიქტიური განცხადება.</li>
+        </ul>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">7. პასუხისმგებლობის შეზღუდვა</h2>
+        <p>
+          პლატფორმა წარმოადგენს ტექნიკურ შუამავალს მასპინძლებსა და სტუმრებს შორის. პლატფორმა არ არის
+          ქონების მესაკუთრე, გამქირავებელი ან ტურისტული სააგენტო.
+        </p>
+        <p>
+          პლატფორმა არ აგებს პასუხს მომხმარებლებს შორის პირდაპირ კომუნიკაციაზე, შეთანხმებების
+          შეუსრულებლობაზე, ქონებრივ ზიანზე ან მესამე პირის ქმედებებზე.
+        </p>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">8. ანგარიშის შეჩერება და შეწყვეტა</h2>
+        <p>
+          პლატფორმას უფლება აქვს დროებით შეზღუდოს ან სრულად გააუქმოს ანგარიში, თუ დაფიქსირდა წესების
+          დარღვევა, თაღლითობის ნიშნები ან უსაფრთხოების რისკი.
+        </p>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">9. მოქმედი სამართალი და დავები</h2>
+        <p>
+          წინამდებარე წესები რეგულირდება საქართველოს კანონმდებლობით. დავის წარმოშობის შემთხვევაში,
+          მხარეები პირველ ეტაპზე ცდილობენ მოლაპარაკებით მოგვარებას; შეთანხმების მიუღწევლობისას დავა
+          განიხილება საქართველოს საერთო სასამართლოების განსჯადობით.
+        </p>
+      </article>
+
+      <article className="space-y-4 text-sm leading-7 text-slate-700">
+        <h2 className="text-xl font-semibold text-slate-900">10. საკონტაქტო ინფორმაცია</h2>
+        <p>
+          წესებთან ან იურიდიულ საკითხებთან დაკავშირებული კითხვებისთვის: legal@kotejebi.ge
+        </p>
+      </article>
     </section>
   );
 }

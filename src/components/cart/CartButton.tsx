@@ -7,8 +7,11 @@ import { useLocale } from "@/lib/providers/LocaleProvider";
 
 export function CartButton() {
   const totalItems = useCartStore((state) => state.getTotalItems());
+  const hydrated = useCartStore((state) => state.hydrated);
   const open = useCartStore((state) => state.open);
   const { t } = useLocale();
+
+  const visibleTotalItems = hydrated ? totalItems : 0;
 
   return (
     <button
@@ -18,9 +21,9 @@ export function CartButton() {
       aria-label={t("common.cart")}
     >
       <ShoppingBag className="h-5 w-5" />
-      {totalItems > 0 ? (
+      {visibleTotalItems > 0 ? (
         <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1 text-[11px] font-semibold text-white">
-          {totalItems}
+          {visibleTotalItems}
         </span>
       ) : null}
     </button>

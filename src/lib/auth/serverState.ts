@@ -20,6 +20,26 @@ const anonymousAuthState: AuthState = {
   fullName: null
 };
 
+type ProfileRow = {
+  is_admin?: boolean | null;
+  role?: string | null;
+  full_name?: string | null;
+};
+
+function mapAuthState(user: { id: string; email?: string | null; user_metadata?: unknown }, profile: ProfileRow | null): AuthState {
+  const fullNameFromProfile = typeof profile?.full_name === "string" ? profile.full_name.trim() : "";
+  const metadata = user.user_metadata as { full_name?: unknown } | undefined;
+  const fullNameFromMetadata = typeof metadata?.full_name === "string" ? metadata.full_name.trim() : "";
+
+  return {
+    isLoggedIn: true,
+    isAdmin: profile?.role === "admin" || Boolean(profile?.is_admin),
+    userId: user.id,
+    email: user.email ?? null,
+    fullName: fullNameFromProfile || fullNameFromMetadata || null
+  };
+}
+
 export async function getServerAuthState(): Promise<AuthState> {
   try {
     const supabase = await createServerSupabaseClient();
@@ -33,22 +53,11 @@ export async function getServerAuthState(): Promise<AuthState> {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("is_admin, full_name")
+      .select("is_admin, role, full_name")
       .eq("id", user.id)
-      .maybeSingle();
+      .maybeSingle<ProfileRow>();
 
-    return {
-      isLoggedIn: true,
-      isAdmin: Boolean(profile?.is_admin),
-      userId: user.id,
-      email: user.email ?? null,
-      fullName:
-        typeof profile?.full_name === "string" && profile.full_name.length > 0
-          ? profile.full_name
-          : typeof user.user_metadata?.full_name === "string"
-            ? user.user_metadata.full_name
-            : null
-    };
+    return mapAuthState(user, profile ?? null);
   } catch {
     return anonymousAuthState;
   }
@@ -81,22 +90,11 @@ export async function getRouteAuthState(request: NextRequest): Promise<AuthState
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("is_admin, full_name")
+      .select("is_admin, role, full_name")
       .eq("id", user.id)
-      .maybeSingle();
+      .maybeSingle<ProfileRow>();
 
-    return {
-      isLoggedIn: true,
-      isAdmin: Boolean(profile?.is_admin),
-      userId: user.id,
-      email: user.email ?? null,
-      fullName:
-        typeof profile?.full_name === "string" && profile.full_name.length > 0
-          ? profile.full_name
-          : typeof user.user_metadata?.full_name === "string"
-            ? user.user_metadata.full_name
-            : null
-    };
+    return mapAuthState(user, profile ?? null);
   } catch {
     return anonymousAuthState;
   }

@@ -1,227 +1,286 @@
-"use client";
+﻿"use client";
 
-import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Crown, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 
+import { TagPurchaseButton } from "@/components/marketplace/TagPurchaseButton";
+import { UpgradeModal } from "@/components/marketplace/UpgradeModal";
 import { formatGel } from "@/lib/currency";
+import type { MarketplaceListing, VipTier } from "@/lib/marketplace/shared";
 import { useLocale } from "@/lib/providers/LocaleProvider";
-import { cn } from "@/lib/utils";
-
-type DashboardTab = "orders" | "profile" | "security";
 
 type UserDashboardViewProps = {
   userName: string;
   userEmail: string;
+  listings: MarketplaceListing[];
+  stats: {
+    vipTier: VipTier;
+    vipExpiresAt: string | null;
+    activeCount: number;
+    limitCount: number;
+  };
 };
 
-type OrderItem = {
-  id: string;
-  date: string;
-  totalGel: number;
-  status: "completed" | "pending" | "cancelled";
-};
-
-const mockOrders: OrderItem[] = [
-  { id: "#KO-1931", date: "2026-02-18", totalGel: 520, status: "completed" },
-  { id: "#KO-1884", date: "2026-01-22", totalGel: 290, status: "pending" },
-  { id: "#KO-1740", date: "2025-12-14", totalGel: 340, status: "cancelled" }
-];
-
-function getStatusColor(status: OrderItem["status"]) {
-  if (status === "completed") {
-    return "bg-emerald-100 text-emerald-700";
+function formatTierLabel(tier: VipTier | MarketplaceListing["tier"]) {
+  if (tier === "vip_plus") {
+    return "VIP+";
   }
+  if (tier === "premium") {
+    return "Premium";
+  }
+  if (tier === "vip") {
+    return "VIP";
+  }
+  return "Free";
+}
 
-  if (status === "pending") {
+function tierBadgeClass(tier: MarketplaceListing["tier"]) {
+  if (tier === "premium") {
     return "bg-amber-100 text-amber-700";
   }
-
-  return "bg-rose-100 text-rose-700";
+  if (tier === "vip_plus") {
+    return "bg-violet-100 text-violet-700";
+  }
+  if (tier === "vip") {
+    return "bg-sky-100 text-sky-700";
+  }
+  return "bg-slate-100 text-slate-700";
 }
 
-function getStatusLabel(status: OrderItem["status"], locale: "ka" | "en") {
-  if (locale === "ka") {
-    if (status === "completed") {
-      return "დასრულებული";
+export function UserDashboardView({ userName, userEmail, listings, stats }: UserDashboardViewProps) {
+  const { locale } = useLocale();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [items, setItems] = useState(listings);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  const text = useMemo(() => {
+    if (locale === "en") {
+      return {
+        greeting: "Hello",
+        subtitle: "Manage your listings and account settings.",
+        createListing: "Add listing",
+        logout: "Logout",
+        activeListings: "Active listings",
+        listingLimit: "Listing limit",
+        currentPlan: "Current plan",
+        unlimited: "Unlimited",
+        upgradePrompt: "Upgrade to VIP to publish more listings.",
+        upgradeButton: "Upgrade",
+        listingsTitle: "My listings",
+        empty: "You do not have any listings yet.",
+        edit: "Edit",
+        delete: "Delete",
+        deleting: "Deleting...",
+        call: "Call",
+        paymentSuccess: "Payment completed successfully.",
+        paymentCancelled: "Payment was cancelled.",
+        confirmDelete: "Delete this listing?"
+      };
     }
-    if (status === "pending") {
-      return "მოლოდინში";
+
+    return {
+      greeting: "გამარჯობა",
+      subtitle: "აქედან მართავ შენს ლისტინგებს და ანგარიშს.",
+      createListing: "ლისტინგის დამატება",
+      logout: "გასვლა",
+      activeListings: "აქტიური ლისტინგები",
+      listingLimit: "ლისტინგების ლიმიტი",
+      currentPlan: "მიმდინარე პაკეტი",
+      unlimited: "ულიმიტო",
+      upgradePrompt: "VIP აქტივაციით შეძლებ მეტი ლისტინგის გამოქვეყნებას.",
+      upgradeButton: "განახლება",
+      listingsTitle: "ჩემი ლისტინგები",
+      empty: "ჯერ არცერთი ლისტინგი არ დაგიმატებია.",
+      edit: "რედაქტირება",
+      delete: "წაშლა",
+      deleting: "იშლება...",
+      call: "დარეკვა",
+      paymentSuccess: "გადახდა წარმატებით დასრულდა.",
+      paymentCancelled: "გადახდა გაუქმდა.",
+      confirmDelete: "მართლა გინდა ამ ლისტინგის წაშლა?"
+    };
+  }, [locale]);
+
+  const limitText = stats.limitCount >= 2147483647 ? text.unlimited : String(stats.limitCount);
+  const paymentStatus = searchParams.get("payment");
+
+  async function handleDelete(listingId: string) {
+    const confirmed = window.confirm(text.confirmDelete);
+    if (!confirmed) {
+      return;
     }
-    return "გაუქმებული";
+
+    setDeletingId(listingId);
+
+    try {
+      const response = await fetch(`/api/listings/${listingId}`, {
+        method: "DELETE"
+      });
+
+      if (!response.ok) {
+        return;
+      }
+
+      setItems((prev) => prev.filter((item) => item.id !== listingId));
+      router.refresh();
+    } finally {
+      setDeletingId(null);
+    }
   }
 
-  return status;
-}
-
-export function UserDashboardView({
-  userName,
-  userEmail
-}: UserDashboardViewProps) {
-  const { locale, t } = useLocale();
-
-  const [tab, setTab] = useState<DashboardTab>("orders");
-  const [profileName, setProfileName] = useState(userName);
-  const [profileEmail, setProfileEmail] = useState(userEmail);
-  const latestOrder = mockOrders[0];
-
   return (
-    <section className="space-y-6">
-      <header className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm">
-        <h1 className="text-3xl font-bold text-slate-900">
-          {t("dashboard.greeting")}, {profileName || "მომხმარებელი"} 👋
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">{t("dashboard.subtitle")}</p>
-      </header>
+    <>
+      <section className="space-y-6">
+        <header className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900">
+                {text.greeting}, {userName} 👋
+              </h1>
+              <p className="mt-2 text-sm text-slate-600">{text.subtitle}</p>
+              <p className="mt-1 text-xs text-slate-500">{userEmail}</p>
+            </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <article className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">{t("dashboard.totalOrders")}</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{mockOrders.length}</p>
-        </article>
-        <article className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">{t("dashboard.lastOrderStatus")}</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            {latestOrder ? getStatusLabel(latestOrder.status, locale) : "-"}
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/dashboard/listings/new"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-sm font-medium text-emerald-950 transition hover:bg-emerald-500"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{text.createListing}</span>
+              </Link>
+
+              <Link
+                href="/auth/logout"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-emerald-50"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{text.logout}</span>
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        {paymentStatus === "success" ? (
+          <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+            {text.paymentSuccess}
           </p>
-        </article>
-        <article className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
-          <p className="text-sm text-slate-500">{t("dashboard.savedAddresses")}</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">2</p>
-        </article>
-      </div>
+        ) : null}
 
-      <div className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setTab("orders")}
-            className={cn(
-              "rounded-full px-4 py-2 text-sm font-medium",
-              tab === "orders"
-                ? "bg-emerald-100 text-emerald-800"
-                : "text-slate-600 hover:bg-emerald-50"
-            )}
-          >
-            {t("dashboard.tabOrders")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("profile")}
-            className={cn(
-              "rounded-full px-4 py-2 text-sm font-medium",
-              tab === "profile"
-                ? "bg-emerald-100 text-emerald-800"
-                : "text-slate-600 hover:bg-emerald-50"
-            )}
-          >
-            {t("dashboard.tabProfile")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("security")}
-            className={cn(
-              "rounded-full px-4 py-2 text-sm font-medium",
-              tab === "security"
-                ? "bg-emerald-100 text-emerald-800"
-                : "text-slate-600 hover:bg-emerald-50"
-            )}
-          >
-            {t("dashboard.tabSecurity")}
-          </button>
+        {paymentStatus === "cancelled" ? (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {text.paymentCancelled}
+          </p>
+        ) : null}
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <article className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
+            <p className="text-sm text-slate-500">{text.activeListings}</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">{stats.activeCount}</p>
+          </article>
+          <article className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
+            <p className="text-sm text-slate-500">{text.listingLimit}</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">{limitText}</p>
+          </article>
+          <article className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
+            <p className="text-sm text-slate-500">{text.currentPlan}</p>
+            <p className="mt-1 inline-flex items-center gap-1 text-2xl font-bold text-slate-900">
+              <Crown className="h-5 w-5 text-emerald-600" />
+              {formatTierLabel(stats.vipTier)}
+            </p>
+          </article>
         </div>
 
-        {tab === "orders" ? (
-          <div className="space-y-3">
-            {mockOrders.map((order) => (
-              <article
-                key={order.id}
-                className="rounded-2xl border border-emerald-100 p-4 transition hover:bg-emerald-50/50"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{order.id}</p>
-                    <p className="text-xs text-slate-500">{order.date}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-1 text-xs font-semibold capitalize",
-                        getStatusColor(order.status)
-                      )}
-                    >
-                      {getStatusLabel(order.status, locale)}
-                    </span>
-                    <span className="text-sm font-semibold text-slate-800">
-                      {formatGel(order.totalGel, locale)}
-                    </span>
-                  </div>
-                </div>
-              </article>
-            ))}
+        {stats.activeCount >= stats.limitCount && stats.limitCount < 2147483647 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <p className="text-sm text-amber-900">{text.upgradePrompt}</p>
+            <button
+              type="button"
+              onClick={() => setShowUpgradeModal(true)}
+              className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-500"
+            >
+              {text.upgradeButton}
+            </button>
           </div>
         ) : null}
 
-        {tab === "profile" ? (
-          <form className="space-y-4" onSubmit={(event) => event.preventDefault()}>
-            <h2 className="text-lg font-semibold text-slate-900">{t("dashboard.profileTitle")}</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1.5 text-sm text-slate-700">
-                <span>{t("auth.fullName")}</span>
-                <input
-                  type="text"
-                  value={profileName}
-                  onChange={(event) => setProfileName(event.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                />
-              </label>
-              <label className="space-y-1.5 text-sm text-slate-700">
-                <span>{t("auth.email")}</span>
-                <input
-                  type="email"
-                  value={profileEmail}
-                  onChange={(event) => setProfileEmail(event.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                />
-              </label>
-            </div>
-            <button
-              type="submit"
-              className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"
+        <section className="space-y-3 rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-slate-900">{text.listingsTitle}</h2>
+            <Link
+              href="/dashboard/listings/new"
+              className="text-sm font-semibold text-emerald-700 hover:text-emerald-800"
             >
-              {t("dashboard.saveChanges")}
-            </button>
-          </form>
-        ) : null}
+              + {text.createListing}
+            </Link>
+          </div>
 
-        {tab === "security" ? (
-          <form className="space-y-4" onSubmit={(event) => event.preventDefault()}>
-            <h2 className="text-lg font-semibold text-slate-900">{t("dashboard.securityTitle")}</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1.5 text-sm text-slate-700">
-                <span>{t("auth.password")}</span>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                />
-              </label>
-              <label className="space-y-1.5 text-sm text-slate-700">
-                <span>{t("auth.confirmPassword")}</span>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                />
-              </label>
+          {items.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/40 p-6 text-sm text-slate-600">
+              {text.empty}
             </div>
-            <button
-              type="submit"
-              className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"
-            >
-              {t("dashboard.saveChanges")}
-            </button>
-          </form>
-        ) : null}
-      </div>
-    </section>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {items.map((item) => (
+                <article key={item.id} className="overflow-hidden rounded-2xl border border-emerald-100">
+                  <div className="relative h-40">
+                    <Image src={item.imageUrl} alt={item.title} fill sizes="(max-width: 1024px) 100vw, 33vw" className="object-cover" />
+                    <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold ${tierBadgeClass(item.tier)}`}>
+                      {formatTierLabel(item.tier)}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 p-4">
+                    <h3 className="line-clamp-1 text-base font-semibold text-slate-900">{item.title}</h3>
+                    <p className="line-clamp-2 text-sm text-slate-600">{item.description}</p>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-slate-500">{item.city}</span>
+                      <span className="font-semibold text-slate-900">{formatGel(item.pricePerNight, locale)}</span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={`tel:${item.phone}`}
+                        className="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-emerald-50"
+                      >
+                        {text.call}
+                      </a>
+
+                      <Link
+                        href={`/dashboard/listings/${item.id}/edit`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-emerald-50"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        {text.edit}
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id)}
+                        disabled={deletingId === item.id}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {deletingId === item.id ? text.deleting : text.delete}
+                      </button>
+                    </div>
+
+                    <TagPurchaseButton listingId={item.id} currentTier={item.tier} />
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </section>
+
+      <UpgradeModal open={showUpgradeModal} onOpenChange={setShowUpgradeModal} />
+    </>
   );
 }

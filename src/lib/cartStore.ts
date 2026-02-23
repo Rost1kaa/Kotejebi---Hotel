@@ -13,7 +13,9 @@ export type CartItem = {
 
 type CartState = {
   isOpen: boolean;
+  hydrated: boolean;
   items: CartItem[];
+  setHydrated: (hydrated: boolean) => void;
   open: () => void;
   close: () => void;
   toggle: () => void;
@@ -29,7 +31,9 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       isOpen: false,
+      hydrated: false,
       items: [],
+      setHydrated: (hydrated) => set({ hydrated }),
       open: () => set({ isOpen: true }),
       close: () => set({ isOpen: false }),
       toggle: () => set((state) => ({ isOpen: !state.isOpen })),
@@ -71,17 +75,18 @@ export const useCartStore = create<CartState>()(
             .filter((item) => item.quantity > 0)
         })),
       clear: () => set({ items: [] }),
-      getSubtotal: () =>
-        get().items.reduce((sum, item) => sum + item.priceGel * item.quantity, 0),
-      getTotalItems: () =>
-        get().items.reduce((sum, item) => sum + item.quantity, 0)
+      getSubtotal: () => get().items.reduce((sum, item) => sum + item.priceGel * item.quantity, 0),
+      getTotalItems: () => get().items.reduce((sum, item) => sum + item.quantity, 0)
     }),
     {
       name: "kotejebi-cart-v1",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         items: state.items
-      })
+      }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHydrated(true);
+      }
     }
   )
 );

@@ -68,7 +68,8 @@
       dashboard: "კაბინეტი",
       admin: "ადმინი",
       login: "შესვლა",
-      register: "რეგისტრაცია"
+      register: "რეგისტრაცია",
+      logout: "გასვლა"
     },
     home: {
       heroTitle: "იპოვე და დაჯავშნე შენთვის იდეალური კოტეჯი",
@@ -190,6 +191,9 @@
       totalOrders: "ჯამური შეკვეთები",
       lastOrderStatus: "ბოლო შეკვეთის სტატუსი",
       savedAddresses: "შენახული მისამართები",
+      noOrders: "ჯერ შეკვეთები არ გაქვს.",
+      noStatus: "-",
+      userFallback: "მომხმარებელი",
       tabOrders: "შეკვეთები",
       tabProfile: "პროფილი",
       tabSecurity: "უსაფრთხოება",
@@ -285,7 +289,8 @@
       dashboard: "Dashboard",
       admin: "Admin",
       login: "Login",
-      register: "Register"
+      register: "Register",
+      logout: "Logout"
     },
     home: {
       heroTitle: "Find and book your perfect cottage",
@@ -407,6 +412,9 @@
       totalOrders: "Total orders",
       lastOrderStatus: "Last order status",
       savedAddresses: "Saved addresses",
+      noOrders: "You do not have any orders yet.",
+      noStatus: "-",
+      userFallback: "User",
       tabOrders: "Orders",
       tabProfile: "Profile",
       tabSecurity: "Security",

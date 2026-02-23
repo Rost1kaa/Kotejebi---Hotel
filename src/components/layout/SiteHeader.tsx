@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogIn, Menu, Shield, User, UserPlus } from "lucide-react";
+import { LogIn, LogOut, Menu, Shield, User, UserPlus } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -84,6 +84,8 @@ export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
     if (initialAuthState.isAdmin) {
       actions.push({ href: "/admin", label: t("nav.admin"), icon: Shield });
     }
+
+    actions.push({ href: "/auth/logout", label: t("nav.logout"), icon: LogOut });
 
     return actions;
   }, [initialAuthState.isAdmin, initialAuthState.isLoggedIn, t]);

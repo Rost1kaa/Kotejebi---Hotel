@@ -1,23 +1,36 @@
 ﻿import { CottagesCatalog } from "@/components/cottages/CottagesCatalog";
-import { getPublishedCottages, type Cottage } from "@/lib/cottagesDb";
+import { georgianCities, getListingsByCity, type MarketplaceListing } from "@/lib/marketplace";
 
 type CottagesPageProps = {
   searchParams: Promise<{
-    search?: string;
+    city?: string;
+    q?: string;
   }>;
 };
 
 export default async function CottagesPage({ searchParams }: CottagesPageProps) {
   const params = await searchParams;
-  const initialSearch = typeof params.search === "string" ? params.search : "";
+  const initialCity =
+    typeof params.city === "string" && georgianCities.includes(params.city as never)
+      ? params.city
+      : "";
+  const initialQuery = typeof params.q === "string" ? params.q : "";
 
-  let cottages: Cottage[] = [];
+  let listings: MarketplaceListing[] = [];
 
-  try {
-    cottages = await getPublishedCottages();
-  } catch {
-    cottages = [];
+  if (initialCity) {
+    try {
+      listings = await getListingsByCity(initialCity);
+    } catch {
+      listings = [];
+    }
   }
 
-  return <CottagesCatalog cottages={cottages} initialSearch={initialSearch} />;
+  return (
+    <CottagesCatalog
+      listings={listings}
+      initialCity={initialCity}
+      initialQuery={initialQuery}
+    />
+  );
 }

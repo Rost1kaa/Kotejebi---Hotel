@@ -1,369 +1,232 @@
 ﻿"use client";
 
 import Image from "next/image";
-import { Filter, SlidersHorizontal } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { FormEvent, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
-import { useCartStore } from "@/lib/cartStore";
-import type { Cottage } from "@/lib/cottagesDb";
 import { formatGel } from "@/lib/currency";
+import { georgianCities, type MarketplaceListing } from "@/lib/marketplace/shared";
 import { useLocale } from "@/lib/providers/LocaleProvider";
-import { cn } from "@/lib/utils";
-
-type SortOption = "popular" | "new" | "price";
 
 type CottagesCatalogProps = {
-  cottages: Cottage[];
-  initialSearch?: string;
+  listings: MarketplaceListing[];
+  initialCity: string;
+  initialQuery: string;
 };
 
-const categoryTranslationKeyByValue: Record<string, string> = {
-  family: "cottages.categoryFamily",
-  romantic: "cottages.categoryRomantic",
-  luxury: "cottages.categoryLuxury",
-  mountain: "cottages.categoryMountain"
-};
+function tierBadgeClass(tier: MarketplaceListing["tier"]) {
+  if (tier === "premium") {
+    return "bg-amber-100 text-amber-700";
+  }
+  if (tier === "vip_plus") {
+    return "bg-violet-100 text-violet-700";
+  }
+  if (tier === "vip") {
+    return "bg-sky-100 text-sky-700";
+  }
+  return "bg-slate-100 text-slate-700";
+}
 
-const knownAllergenTranslationKeyByValue: Record<string, string> = {
-  none: "cottages.noAllergens",
-  petfriendly: "cottages.petFriendly",
-  breakfast: "cottages.breakfast"
-};
+function tierLabel(tier: MarketplaceListing["tier"]) {
+  if (tier === "vip_plus") {
+    return "VIP+";
+  }
+  if (tier === "premium") {
+    return "Premium";
+  }
+  if (tier === "vip") {
+    return "VIP";
+  }
+  return "Normal";
+}
 
-export function CottagesCatalog({ cottages, initialSearch = "" }: CottagesCatalogProps) {
-  const { locale, t } = useLocale();
-  const addItem = useCartStore((state) => state.addItem);
+export function CottagesCatalog({ listings, initialCity, initialQuery }: CottagesCatalogProps) {
+  const router = useRouter();
+  const { locale } = useLocale();
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    cottages.forEach((item) => {
-      if (item.category.trim().length > 0) {
-        set.add(item.category.trim().toLowerCase());
-      }
-    });
-    return Array.from(set);
-  }, [cottages]);
+  const [city, setCity] = useState(initialCity);
+  const [query, setQuery] = useState(initialQuery);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  const allergenOptions = useMemo(() => {
-    const set = new Set<string>();
-    cottages.forEach((item) => {
-      item.allergens.forEach((allergen) => {
-        if (allergen.trim().length > 0) {
-          set.add(allergen.trim().toLowerCase());
-        }
-      });
-    });
-
-    return Array.from(set);
-  }, [cottages]);
-
-  const maxCatalogPrice = useMemo(() => {
-    if (cottages.length === 0) {
-      return 0;
+  const text = useMemo(() => {
+    if (locale === "en") {
+      return {
+        title: "Cottage marketplace",
+        subtitle: "Select city first, then browse real listings from users.",
+        cityLabel: "City",
+        cityPlaceholder: "Select city",
+        queryLabel: "Search",
+        queryPlaceholder: "Title, description...",
+        searchButton: "Search",
+        cityRequired: "Please select a city first.",
+        emptyNoCity: "Choose a city to start searching listings.",
+        emptyByCity: "No listings found in this city yet.",
+        call: "Call",
+        results: "Results"
+      };
     }
 
-    return Math.max(...cottages.map((item) => item.priceGel));
-  }, [cottages]);
+    return {
+      title: "კოტეჯების მარკეტფლეისი",
+      subtitle: "ჯერ აირჩიე ქალაქი, შემდეგ ნახე მომხმარებლების რეალური განცხადებები.",
+      cityLabel: "ქალაქი",
+      cityPlaceholder: "აირჩიე ქალაქი",
+      queryLabel: "ძებნა",
+      queryPlaceholder: "სათაური, აღწერა...",
+      searchButton: "ძებნა",
+      cityRequired: "ჯერ ქალაქი უნდა აირჩიო.",
+      emptyNoCity: "ძებნის დასაწყებად აირჩიე ქალაქი.",
+      emptyByCity: "ამ ქალაქში ჯერ განცხადებები არ არის.",
+      call: "დარეკვა",
+      results: "შედეგი"
+    };
+  }, [locale]);
 
-  const [search, setSearch] = useState(initialSearch);
-  const [category, setCategory] = useState<string>("all");
-  const [maxPrice, setMaxPrice] = useState(maxCatalogPrice || 500);
-  const [selectedAllergens, setSelectedAllergens] = useState<string[]>([]);
-  const [sort, setSort] = useState<SortOption>("popular");
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const filteredListings = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
 
-  const filteredItems = useMemo(() => {
-    const lowerSearch = search.toLowerCase().trim();
-
-    const next = cottages.filter((item) => {
-      const title = locale === "ka" ? item.titleKa : item.titleEn ?? item.titleKa;
-      const description =
-        locale === "ka" ? item.descriptionKa : item.descriptionEn ?? item.descriptionKa;
-      const location = locale === "ka" ? item.locationKa : item.locationEn ?? item.locationKa;
-
-      const matchesSearch =
-        lowerSearch.length === 0 ||
-        title.toLowerCase().includes(lowerSearch) ||
-        description.toLowerCase().includes(lowerSearch) ||
-        location.toLowerCase().includes(lowerSearch);
-
-      const itemCategory = item.category.toLowerCase();
-      const matchesCategory = category === "all" || itemCategory === category;
-      const matchesPrice = item.priceGel <= maxPrice;
-      const normalizedAllergens = item.allergens.map((allergen) => allergen.toLowerCase());
-      const matchesAllergens = selectedAllergens.every((option) =>
-        normalizedAllergens.includes(option)
-      );
-
-      return matchesSearch && matchesCategory && matchesPrice && matchesAllergens;
-    });
-
-    return next.sort((a, b) => {
-      if (sort === "popular") {
-        if (Number(b.isFeatured) !== Number(a.isFeatured)) {
-          return Number(b.isFeatured) - Number(a.isFeatured);
-        }
-
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-
-      if (sort === "new") {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-
-      return a.priceGel - b.priceGel;
-    });
-  }, [category, cottages, locale, maxPrice, search, selectedAllergens, sort]);
-
-  function toggleAllergen(value: string) {
-    setSelectedAllergens((prev) =>
-      prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
-    );
-  }
-
-  function addToCart(item: Cottage) {
-    const title = locale === "ka" ? item.titleKa : item.titleEn ?? item.titleKa;
-
-    addItem({
-      id: item.id,
-      name: title,
-      image: item.imageUrl,
-      priceGel: item.priceGel
-    });
-  }
-
-  function getCategoryLabel(value: string) {
-    const key = categoryTranslationKeyByValue[value];
-    if (key) {
-      return t(key);
+    if (!normalizedQuery) {
+      return listings;
     }
 
-    return value;
-  }
+    return listings.filter((item) => {
+      const haystack = `${item.title} ${item.description}`.toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+  }, [listings, query]);
 
-  function getAllergenLabel(value: string) {
-    const key = knownAllergenTranslationKeyByValue[value];
-    if (key) {
-      return t(key);
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!city) {
+      setFormError(text.cityRequired);
+      return;
     }
 
-    return value;
+    setFormError(null);
+
+    const params = new URLSearchParams();
+    params.set("city", city);
+
+    const trimmedQuery = query.trim();
+    if (trimmedQuery) {
+      params.set("q", trimmedQuery);
+    }
+
+    router.push(`/cottages?${params.toString()}`);
   }
 
   return (
     <section className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold text-slate-900">{t("cottages.title")}</h1>
-        <p className="text-slate-600">{t("cottages.description")}</p>
+        <h1 className="text-3xl font-bold text-slate-900">{text.title}</h1>
+        <p className="text-slate-600">{text.subtitle}</p>
       </header>
 
-      <div className="lg:hidden">
-        <button
-          type="button"
-          onClick={() => setMobileFiltersOpen((prev) => !prev)}
-          className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-emerald-50"
-        >
-          <Filter className="h-4 w-4" />
-          {t("common.filters")}
-        </button>
-      </div>
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm"
+      >
+        <div className="grid gap-3 md:grid-cols-[220px_1fr_auto] md:items-end">
+          <label className="space-y-1.5 text-sm text-slate-700">
+            <span>{text.cityLabel}</span>
+            <select
+              value={city}
+              onChange={(event) => setCity(event.target.value)}
+              className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+            >
+              <option value="">{text.cityPlaceholder}</option>
+              {georgianCities.map((cityOption) => (
+                <option key={cityOption} value={cityOption}>
+                  {cityOption}
+                </option>
+              ))}
+            </select>
+          </label>
 
-      <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <aside
-          className={cn(
-            "rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm lg:sticky lg:top-24 lg:block lg:h-fit",
-            mobileFiltersOpen ? "block" : "hidden",
-            "lg:!block"
-          )}
-        >
-          <div className="mb-4 flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-emerald-600" />
-            <h2 className="text-sm font-semibold text-slate-900">{t("common.filters")}</h2>
-          </div>
+          <label className="space-y-1.5 text-sm text-slate-700">
+            <span>{text.queryLabel}</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={text.queryPlaceholder}
+              className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+            />
+          </label>
 
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label
-                htmlFor="search"
-                className="text-xs font-semibold uppercase tracking-wide text-slate-500"
-              >
-                {t("common.search")}
-              </label>
-              <input
-                id="search"
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t("cottages.searchPlaceholder")}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-              />
-            </div>
+          <button
+            type="submit"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-500"
+          >
+            <Search className="h-4 w-4" />
+            {text.searchButton}
+          </button>
+        </div>
 
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {t("cottages.category")}
-              </p>
-              <div className="grid gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setCategory("all")}
-                  className={cn(
-                    "rounded-lg px-3 py-2 text-left text-sm transition",
-                    category === "all"
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "text-slate-600 hover:bg-emerald-50"
-                  )}
-                >
-                  {t("cottages.categoryAll")}
-                </button>
-                {categories.map((categoryValue) => (
-                  <button
-                    key={categoryValue}
-                    type="button"
-                    onClick={() => setCategory(categoryValue)}
-                    className={cn(
-                      "rounded-lg px-3 py-2 text-left text-sm transition",
-                      category === categoryValue
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "text-slate-600 hover:bg-emerald-50"
-                    )}
-                  >
-                    {getCategoryLabel(categoryValue)}
-                  </button>
-                ))}
-              </div>
-            </div>
+        {formError ? (
+          <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            {formError}
+          </p>
+        ) : null}
+      </form>
 
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {t("cottages.priceRange")}
-              </p>
-              <input
-                type="range"
-                min={0}
-                max={Math.max(maxCatalogPrice, 100)}
-                step={10}
-                value={maxPrice}
-                onChange={(event) => setMaxPrice(Number(event.target.value))}
-                className="w-full accent-emerald-500"
-              />
-              <p className="text-sm font-medium text-slate-700">{formatGel(maxPrice, locale)}</p>
-            </div>
-
-            {allergenOptions.length > 0 ? (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  {t("cottages.allergens")}
-                </p>
-                <div className="space-y-1.5">
-                  {allergenOptions.map((allergen) => (
-                    <label
-                      key={allergen}
-                      className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-emerald-50"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedAllergens.includes(allergen)}
-                        onChange={() => toggleAllergen(allergen)}
-                        className="h-4 w-4 rounded border-emerald-300 accent-emerald-500"
-                      />
-                      <span>{getAllergenLabel(allergen)}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="space-y-2">
-              <label
-                htmlFor="sort"
-                className="text-xs font-semibold uppercase tracking-wide text-slate-500"
-              >
-                {t("cottages.sort")}
-              </label>
-              <select
-                id="sort"
-                value={sort}
-                onChange={(event) => setSort(event.target.value as SortOption)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2 text-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-              >
-                <option value="popular">{t("cottages.sortPopular")}</option>
-                <option value="new">{t("cottages.sortNew")}</option>
-                <option value="price">{t("cottages.sortPrice")}</option>
-              </select>
-            </div>
-          </div>
-        </aside>
-
-        <div className="space-y-4">
+      {!initialCity ? (
+        <div className="rounded-2xl border border-dashed border-emerald-200 bg-white p-10 text-center text-slate-600">
+          {text.emptyNoCity}
+        </div>
+      ) : filteredListings.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-emerald-200 bg-white p-10 text-center text-slate-600">
+          {text.emptyByCity}
+        </div>
+      ) : (
+        <>
           <p className="text-sm text-slate-500">
-            {t("cottages.results")}: {filteredItems.length}
+            {text.results}: {filteredListings.length}
           </p>
 
-          {filteredItems.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-emerald-200 bg-white p-10 text-center text-slate-600">
-              {t("cottages.empty")}
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredItems.map((item) => {
-                const title = locale === "ka" ? item.titleKa : item.titleEn ?? item.titleKa;
-                const description =
-                  locale === "ka"
-                    ? item.descriptionKa
-                    : item.descriptionEn ?? item.descriptionKa;
-
-                return (
-                  <article
-                    key={item.id}
-                    className="group overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredListings.map((item) => (
+              <article
+                key={item.id}
+                className="group overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <div className="relative h-44 overflow-hidden">
+                  <Image
+                    src={item.imageUrl}
+                    alt={item.title}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 33vw"
+                    className="object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <span
+                    className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold ${tierBadgeClass(item.tier)}`}
                   >
-                    <div className="relative h-44 overflow-hidden">
-                      <Image
-                        src={item.imageUrl}
-                        alt={title}
-                        fill
-                        sizes="(max-width: 1024px) 100vw, 33vw"
-                        className="object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="space-y-3 p-4">
-                      <div>
-                        <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-                        <p className="mt-1 line-clamp-2 text-sm text-slate-600">{description}</p>
-                      </div>
+                    {tierLabel(item.tier)}
+                  </span>
+                </div>
+                <div className="space-y-3 p-4">
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900">{item.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">{item.description}</p>
+                  </div>
 
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.amenities.slice(0, 3).map((amenity) => (
-                          <span
-                            key={`${item.id}-${amenity}`}
-                            className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700"
-                          >
-                            {amenity}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <p className="text-base font-bold text-slate-900">
-                          {formatGel(item.priceGel, locale)}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => addToCart(item)}
-                          className="rounded-xl bg-emerald-400 px-3 py-2 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-500"
-                        >
-                          {t("common.addToCart")}
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-base font-bold text-slate-900">{formatGel(item.pricePerNight, locale)}</p>
+                    <a
+                      href={`tel:${item.phone}`}
+                      className="rounded-xl border border-emerald-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-emerald-50"
+                    >
+                      {text.call}
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

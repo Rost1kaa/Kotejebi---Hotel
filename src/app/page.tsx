@@ -1,14 +1,14 @@
 ﻿import { HomePageView } from "@/components/home/HomePageView";
-import { getFeaturedCottages, type Cottage } from "@/lib/cottagesDb";
+import { getLatestListings, type MarketplaceListing } from "@/lib/marketplace";
 
 export default async function HomePage() {
-  let featuredCottages: Cottage[] = [];
+  let featuredListings: MarketplaceListing[] = [];
 
   try {
-    featuredCottages = await getFeaturedCottages(6);
+    featuredListings = await getLatestListings(6);
   } catch {
-    featuredCottages = [];
+    featuredListings = [];
   }
 
-  return <HomePageView featuredCottages={featuredCottages} />;
+  return <HomePageView featuredListings={featuredListings} />;
 }

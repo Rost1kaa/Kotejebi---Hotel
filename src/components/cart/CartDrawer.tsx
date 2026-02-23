@@ -11,6 +11,7 @@ import { useLocale } from "@/lib/providers/LocaleProvider";
 export function CartDrawer() {
   const { locale, t } = useLocale();
   const isOpen = useCartStore((state) => state.isOpen);
+  const hydrated = useCartStore((state) => state.hydrated);
   const items = useCartStore((state) => state.items);
   const close = useCartStore((state) => state.close);
   const clear = useCartStore((state) => state.clear);
@@ -40,6 +41,10 @@ export function CartDrawer() {
       document.body.style.overflow = "";
     };
   }, [close, isOpen]);
+
+  if (!hydrated) {
+    return null;
+  }
 
   async function handleCheckout() {
     if (items.length === 0) {
