@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { sanitizeRedirectPath } from "@/lib/auth/redirect";
+import { REDIRECT_TO_COOKIE, sanitizeRedirectPath } from "@/lib/auth/redirect";
 
 type ProfileRow = {
   role?: string | null;
@@ -27,6 +27,12 @@ function buildLoginRedirect(request: NextRequest, response: NextResponse) {
 
   const redirectResponse = NextResponse.redirect(loginUrl);
   copyResponseCookies(response, redirectResponse);
+  redirectResponse.cookies.set(REDIRECT_TO_COOKIE, encodeURIComponent(redirectPath), {
+    path: "/",
+    maxAge: 60 * 10,
+    sameSite: "lax",
+    secure: request.nextUrl.protocol === "https:"
+  });
   return redirectResponse;
 }
 

@@ -1,13 +1,12 @@
-﻿import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { verifyCaptchaToken } from "@/lib/auth/captcha";
 import { getClientIp } from "@/lib/auth/ip";
-import { getEnv } from "@/lib/env";
 import { getServerMessage } from "@/lib/i18n/messages";
 import { defaultLocale, isLocale } from "@/lib/i18n/types";
 import { enforceAuthRateLimit } from "@/lib/rateLimitDb";
+import { createRouteHandlerSupabaseClient } from "@/lib/supabase/server";
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
@@ -83,26 +82,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const cookiesToSet: {
-      name: string;
-      value: string;
-      options?: CookieOptions;
-    }[] = [];
-
-    const supabase = createServerClient(
-      getEnv("NEXT_PUBLIC_SUPABASE_URL"),
-      getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll();
-          },
-          setAll(nextCookies) {
-            nextCookies.forEach((cookie) => cookiesToSet.push(cookie));
-          }
-        }
-      }
-    );
+    const cookieResponse = new NextResponse();
+    const supabase = createRouteHandlerSupabaseClient(request, cookieResponse);
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -133,8 +114,8 @@ export async function POST(request: NextRequest) {
       requiresEmailConfirmation: !data.session
     });
 
-    cookiesToSet.forEach(({ name, value, options }) => {
-      response.cookies.set(name, value, options);
+    cookieResponse.cookies.getAll().forEach((cookie) => {
+      response.cookies.set(cookie.name, cookie.value, cookie);
     });
 
     return response;

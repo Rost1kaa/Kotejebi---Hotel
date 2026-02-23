@@ -23,16 +23,84 @@ type NavAction = {
   icon: typeof User;
 };
 
+type AuthDebugPayload = {
+  isAuthenticated: boolean;
+  user: {
+    id: string;
+    email: string | null;
+  } | null;
+  isAdmin?: boolean;
+};
+
+const anonymousAuthState: AuthState = {
+  isLoggedIn: false,
+  isAdmin: false,
+  userId: null,
+  email: null,
+  fullName: null
+};
+
 export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { t } = useLocale();
+  const [authState, setAuthState] = useState<AuthState>(initialAuthState);
 
   const [mobileMenuRequestedOpen, setMobileMenuRequestedOpen] = useState(false);
   const routeToken = `${pathname}?${searchParams.toString()}`;
   const [mobileMenuOpenedAtRouteToken, setMobileMenuOpenedAtRouteToken] = useState(routeToken);
   const isMobileMenuOpen =
     mobileMenuRequestedOpen && mobileMenuOpenedAtRouteToken === routeToken;
+
+  useEffect(() => {
+    setAuthState(initialAuthState);
+  }, [initialAuthState]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function syncAuthState() {
+      try {
+        const response = await fetch("/api/auth/debug", {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store"
+        });
+
+        if (!response.ok) {
+          return;
+        }
+
+        const payload = (await response.json()) as AuthDebugPayload;
+        const user = payload.user;
+
+        if (cancelled) {
+          return;
+        }
+
+        if (!payload.isAuthenticated || !user) {
+          setAuthState(anonymousAuthState);
+          return;
+        }
+
+        setAuthState((previous) => ({
+          ...previous,
+          isLoggedIn: true,
+          isAdmin: Boolean(payload.isAdmin),
+          userId: user.id,
+          email: user.email
+        }));
+      } catch {
+        // Ignore sync errors and keep server-derived state.
+      }
+    }
+
+    void syncAuthState();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [routeToken]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 1024px)");
@@ -71,7 +139,7 @@ export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
   );
 
   const accountActions = useMemo<NavAction[]>(() => {
-    if (!initialAuthState.isLoggedIn) {
+    if (!authState.isLoggedIn) {
       return [
         { href: "/login", label: t("nav.login"), icon: LogIn },
         { href: "/register", label: t("nav.register"), icon: UserPlus }
@@ -82,14 +150,14 @@ export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
       { href: "/dashboard", label: t("nav.dashboard"), icon: User }
     ];
 
-    if (initialAuthState.isAdmin) {
+    if (authState.isAdmin) {
       actions.push({ href: "/admin", label: t("nav.admin"), icon: Shield });
     }
 
     actions.push({ href: "/auth/logout", label: t("nav.logout"), icon: LogOut });
 
     return actions;
-  }, [initialAuthState.isAdmin, initialAuthState.isLoggedIn, t]);
+  }, [authState.isAdmin, authState.isLoggedIn, t]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-emerald-100 bg-white/95 backdrop-blur-md">
