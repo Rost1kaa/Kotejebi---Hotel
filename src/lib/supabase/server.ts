@@ -22,7 +22,7 @@ export async function createServerSupabaseClient() {
             });
           } catch {
             // In Server Components, cookie writes may throw.
-            // Session refresh is handled by proxy/route handlers.
+            // Session refresh is handled by middleware/route handlers.
           }
         }
       }

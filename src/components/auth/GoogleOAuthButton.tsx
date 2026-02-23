@@ -1,7 +1,12 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 
+import {
+  DEFAULT_AUTH_REDIRECT_PATH,
+  REDIRECT_TO_COOKIE,
+  sanitizeRedirectPath
+} from "@/lib/auth/redirect";
 import { useLocale } from "@/lib/providers/LocaleProvider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -9,7 +14,15 @@ type GoogleOAuthButtonProps = {
   nextPath?: string;
 };
 
-export function GoogleOAuthButton({ nextPath = "/dashboard" }: GoogleOAuthButtonProps) {
+function persistRedirectTarget(path: string) {
+  const encodedPath = encodeURIComponent(path);
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${REDIRECT_TO_COOKIE}=${encodedPath}; Path=/; Max-Age=600; SameSite=Lax${secure}`;
+}
+
+export function GoogleOAuthButton({
+  nextPath = DEFAULT_AUTH_REDIRECT_PATH
+}: GoogleOAuthButtonProps) {
   const { t } = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,9 +32,10 @@ export function GoogleOAuthButton({ nextPath = "/dashboard" }: GoogleOAuthButton
     setError(null);
 
     try {
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-        nextPath
-      )}`;
+      const safeNextPath = sanitizeRedirectPath(nextPath, DEFAULT_AUTH_REDIRECT_PATH);
+      persistRedirectTarget(safeNextPath);
+
+      const redirectTo = `${window.location.origin}/auth/callback`;
 
       const supabase = getSupabaseBrowserClient();
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
