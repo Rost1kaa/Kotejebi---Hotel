@@ -1,7 +1,11 @@
 import "server-only";
 
 import { getDbPool } from "@/lib/db";
-import type { ListingStatus, ListingTier } from "@/lib/marketplace/shared";
+import type {
+  ListingStatus,
+  ListingTier,
+  MarketplaceListing
+} from "@/lib/marketplace/shared";
 
 type AdminStatsRow = {
   total_users: number;
@@ -26,6 +30,21 @@ type AdminUserRow = {
   role: string | null;
   listing_count: number;
   created_at: Date;
+};
+
+type ListingRow = {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string;
+  phone: string;
+  city: string;
+  price_per_night: number;
+  image_url: string;
+  tier: ListingTier;
+  status: ListingStatus;
+  created_at: Date;
+  updated_at: Date;
 };
 
 export type AdminDashboardListing = {
@@ -77,6 +96,23 @@ function mapUserRow(row: AdminUserRow): AdminDashboardUser {
     role: row.role === "admin" ? "admin" : "user",
     listingCount: row.listing_count,
     createdAt: row.created_at.toISOString()
+  };
+}
+
+function mapListingRowForEdit(row: ListingRow): MarketplaceListing {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    description: row.description,
+    phone: row.phone,
+    city: row.city,
+    pricePerNight: row.price_per_night,
+    imageUrl: row.image_url,
+    tier: row.tier,
+    status: row.status,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString()
   };
 }
 
@@ -147,6 +183,37 @@ export async function updateListingStatusAsAdmin(listingId: string, status: List
 
   const { rows } = await getDbPool().query<{ id: string }>(query, [listingId, status]);
   return rows.length > 0;
+}
+
+export async function getListingByIdAsAdmin(
+  listingId: string
+): Promise<MarketplaceListing | null> {
+  const query = `
+    select
+      id,
+      user_id,
+      title,
+      description,
+      phone,
+      city,
+      price_per_night,
+      image_url,
+      tier,
+      status,
+      created_at,
+      updated_at
+    from public.listings
+    where id = $1
+    limit 1
+  `;
+
+  const { rows } = await getDbPool().query<ListingRow>(query, [listingId]);
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return mapListingRowForEdit(rows[0]);
 }
 
 export async function deleteListingAsAdmin(listingId: string) {

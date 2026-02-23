@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { BarChart3, Shield, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -48,6 +49,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
         activate: "Approve",
         disable: "Disable",
         delete: "Delete",
+        viewEdit: "View / edit",
         deleting: "Deleting...",
         role: "Role",
         roleUser: "User",
@@ -80,6 +82,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
       activate: "დადასტურება",
       disable: "გამორთვა",
       delete: "წაშლა",
+      viewEdit: "ნახვა / რედაქტირება",
       deleting: "იშლება...",
       role: "როლი",
       roleUser: "მომხმარებელი",
@@ -304,6 +307,13 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                         <td className="px-4 py-3 text-slate-700">{item.ownerEmail ?? "-"}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
+                            <Link
+                              href={`/admin/listings/${item.id}/edit`}
+                              className="rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50"
+                            >
+                              {text.viewEdit}
+                            </Link>
+
                             <button
                               type="button"
                               onClick={() =>

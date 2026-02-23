@@ -18,9 +18,22 @@ type UploadSignatureResponse = {
 
 type EditListingFormProps = {
   listing: MarketplaceListing;
+  submitEndpoint?: string;
+  successRedirect?: string;
+  backHref?: string;
+  backLabel?: {
+    ka: string;
+    en: string;
+  };
 };
 
-export function EditListingForm({ listing }: EditListingFormProps) {
+export function EditListingForm({
+  listing,
+  submitEndpoint,
+  successRedirect = "/dashboard",
+  backHref = "/dashboard",
+  backLabel
+}: EditListingFormProps) {
   const router = useRouter();
   const { locale } = useLocale();
 
@@ -79,6 +92,14 @@ export function EditListingForm({ listing }: EditListingFormProps) {
     };
   }, [locale]);
 
+  const resolvedBackLabel = useMemo(() => {
+    if (!backLabel) {
+      return text.back;
+    }
+
+    return locale === "en" ? backLabel.en : backLabel.ka;
+  }, [backLabel, locale, text.back]);
+
   async function uploadImageToCloudinary(file: File) {
     const signatureResponse = await fetch("/api/cloudinary/signature", {
       method: "POST"
@@ -129,7 +150,7 @@ export function EditListingForm({ listing }: EditListingFormProps) {
 
       const nextImageUrl = imageFile ? await uploadImageToCloudinary(imageFile) : imageUrl;
 
-      const response = await fetch(`/api/listings/${listing.id}`, {
+      const response = await fetch(submitEndpoint ?? `/api/listings/${listing.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json"
@@ -150,7 +171,7 @@ export function EditListingForm({ listing }: EditListingFormProps) {
         throw new Error(payload.error ?? text.genericError);
       }
 
-      router.replace("/dashboard");
+      router.replace(successRedirect);
       router.refresh();
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : text.genericError);
@@ -268,10 +289,10 @@ export function EditListingForm({ listing }: EditListingFormProps) {
 
           <button
             type="button"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => router.push(backHref)}
             className="rounded-xl border border-emerald-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-emerald-50"
           >
-            {text.back}
+            {resolvedBackLabel}
           </button>
         </div>
       </form>
