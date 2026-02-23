@@ -20,9 +20,39 @@ const englishFont = Inter({
   weight: ["400", "500", "600", "700"]
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "კოტეჯები",
-  description: "კოტეჯების დაჯავშნა საქართველოში"
+  description: "კოტეჯების დაჯავშნა და გაქირავება საქართველოში",
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "კოტეჯები",
+    locale: "ka_GE",
+    title: "კოტეჯები",
+    description: "კოტეჯების დაჯავშნა და გაქირავება საქართველოში",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 717,
+        height: 816,
+        alt: "კოტეჯები"
+      }
+    ]
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "კოტეჯები",
+    description: "კოტეჯების დაჯავშნა და გაქირავება საქართველოში",
+    images: ["/og-image.png"]
+  },
+  icons: {
+    icon: [{ url: "/favicon.ico" }],
+    shortcut: ["/favicon.ico"],
+    apple: [{ url: "/favicon.ico" }]
+  }
 };
 
 export default async function RootLayout({

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { LogIn, LogOut, Menu, Shield, User, UserPlus } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -97,8 +98,15 @@ export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
           href="/"
           className="inline-flex min-w-0 items-center gap-2 text-lg font-semibold tracking-tight text-slate-900"
         >
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-300/40 text-sm font-bold text-emerald-800">
-            K
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-200 bg-white">
+            <Image
+              src="/robot.svg"
+              alt={t("common.siteName")}
+              width={24}
+              height={24}
+              className="h-6 w-6 object-contain"
+              priority
+            />
           </span>
           <span className="truncate">{t("common.siteName")}</span>
         </Link>
