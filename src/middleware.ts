@@ -1,20 +1,20 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { REDIRECT_TO_COOKIE, sanitizeRedirectPath } from "@/lib/auth/redirect";
+import { createMiddlewareSupabaseClient } from "@/lib/supabase/middleware";
 
 type ProfileRow = {
   role?: string | null;
   is_admin?: boolean | null;
 };
 
-function copyResponseCookies(from: NextResponse, to: NextResponse) {
+function copyCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach((cookie) => {
     to.cookies.set(cookie.name, cookie.value, cookie);
   });
 }
 
-function buildLoginRedirect(request: NextRequest, response: NextResponse) {
+function redirectToLogin(request: NextRequest, response: NextResponse) {
   const loginUrl = new URL("/login", request.url);
   const redirectPath = sanitizeRedirectPath(
     `${request.nextUrl.pathname}${request.nextUrl.search}`,
@@ -26,7 +26,7 @@ function buildLoginRedirect(request: NextRequest, response: NextResponse) {
   }
 
   const redirectResponse = NextResponse.redirect(loginUrl);
-  copyResponseCookies(response, redirectResponse);
+  copyCookies(response, redirectResponse);
   redirectResponse.cookies.set(REDIRECT_TO_COOKIE, encodeURIComponent(redirectPath), {
     path: "/",
     maxAge: 60 * 10,
@@ -36,48 +36,25 @@ function buildLoginRedirect(request: NextRequest, response: NextResponse) {
   return redirectResponse;
 }
 
-function buildDashboardRedirect(request: NextRequest, response: NextResponse) {
+function redirectToDashboard(request: NextRequest, response: NextResponse) {
   const dashboardUrl = new URL("/dashboard", request.url);
   const redirectResponse = NextResponse.redirect(dashboardUrl);
-  copyResponseCookies(response, redirectResponse);
+  copyCookies(response, redirectResponse);
   return redirectResponse;
 }
 
 export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({
-    request: {
-      headers: request.headers
-    }
-  });
+  let middlewareContext: ReturnType<typeof createMiddlewareSupabaseClient> | null = null;
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return response;
+  try {
+    middlewareContext = createMiddlewareSupabaseClient(request);
+  } catch {
+    return NextResponse.next();
   }
 
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet: { name: string; value: string; options?: CookieOptions }[]) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+  const { supabase, getResponse } = middlewareContext;
 
-        response = NextResponse.next({
-          request: {
-            headers: request.headers
-          }
-        });
-
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
-        });
-      }
-    }
-  });
-
+  // Refresh auth cookies on every request.
   const {
     data: { user }
   } = await supabase.auth.getUser();
@@ -87,25 +64,30 @@ export async function middleware(request: NextRequest) {
   const isAdminRoute = pathname.startsWith("/admin");
 
   if ((isDashboardRoute || isAdminRoute) && !user) {
-    return buildLoginRedirect(request, response);
+    return redirectToLogin(request, getResponse());
   }
 
   if (isAdminRoute && user) {
-    const { data: profile } = await supabase
+    const { data } = await supabase
       .from("profiles")
       .select("role, is_admin")
       .eq("id", user.id)
-      .maybeSingle<ProfileRow>();
+      .maybeSingle();
+
+    const profile = (data as ProfileRow | null) ?? null;
 
     const isAdmin = profile?.role === "admin" || Boolean(profile?.is_admin);
+
     if (!isAdmin) {
-      return buildDashboardRedirect(request, response);
+      return redirectToDashboard(request, getResponse());
     }
   }
 
-  return response;
+  return getResponse();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*"]
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"
+  ]
 };

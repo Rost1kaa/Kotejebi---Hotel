@@ -16,6 +16,7 @@ type AccountAction = {
   href: string;
   label: string;
   icon: LucideIcon;
+  isLogout?: boolean;
 };
 
 type MobileMenuDrawerProps = {
@@ -26,6 +27,7 @@ type MobileMenuDrawerProps = {
   navLinks: NavLink[];
   accountActions: AccountAction[];
   pathname: string;
+  onLogout: () => void;
   languageToggle: ReactNode;
 };
 
@@ -37,6 +39,7 @@ export function MobileMenuDrawer({
   navLinks,
   accountActions,
   pathname,
+  onLogout,
   languageToggle
 }: MobileMenuDrawerProps) {
   useEffect(() => {
@@ -117,6 +120,23 @@ export function MobileMenuDrawer({
             {accountActions.map((action) => {
               const Icon = action.icon;
               const active = pathname === action.href;
+
+              if (action.isLogout) {
+                return (
+                  <button
+                    key={action.href}
+                    type="button"
+                    onClick={() => {
+                      onOpenChange(false);
+                      onLogout();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-emerald-50"
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{action.label}</span>
+                  </button>
+                );
+              }
 
               return (
                 <Link

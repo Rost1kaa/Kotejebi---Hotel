@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LogIn, LogOut, Menu, Shield, User, UserPlus } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { CartButton } from "@/components/cart/CartButton";
@@ -21,6 +21,7 @@ type NavAction = {
   href: string;
   label: string;
   icon: typeof User;
+  isLogout?: boolean;
 };
 
 type AuthDebugPayload = {
@@ -42,6 +43,7 @@ const anonymousAuthState: AuthState = {
 
 export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useLocale();
   const [authState, setAuthState] = useState<AuthState>(initialAuthState);
@@ -128,6 +130,20 @@ export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
     setMobileMenuRequestedOpen(nextOpen);
   }
 
+  async function handleLogout() {
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include"
+      });
+    } finally {
+      setAuthState(anonymousAuthState);
+      setMobileMenuRequestedOpen(false);
+      router.replace("/login");
+      router.refresh();
+    }
+  }
+
   const navLinks = useMemo(
     () => [
       { href: "/", label: t("common.home") },
@@ -154,7 +170,12 @@ export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
       actions.push({ href: "/admin", label: t("nav.admin"), icon: Shield });
     }
 
-    actions.push({ href: "/auth/logout", label: t("nav.logout"), icon: LogOut });
+    actions.push({
+      href: "/api/auth/logout",
+      label: t("nav.logout"),
+      icon: LogOut,
+      isLogout: true
+    });
 
     return actions;
   }, [authState.isAdmin, authState.isLoggedIn, t]);
@@ -205,6 +226,21 @@ export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
           <CartButton />
           {accountActions.map((action) => {
             const Icon = action.icon;
+
+            if (action.isLogout) {
+              return (
+                <button
+                  key={action.href}
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-emerald-50"
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{action.label}</span>
+                </button>
+              );
+            }
+
             return (
               <Link
                 key={action.href}
@@ -240,6 +276,7 @@ export function SiteHeader({ initialAuthState }: SiteHeaderProps) {
         navLinks={navLinks}
         accountActions={accountActions}
         pathname={pathname}
+        onLogout={handleLogout}
         languageToggle={<LanguageToggle />}
       />
     </header>
