@@ -1,39 +1,50 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { UserDashboardView } from "@/components/dashboard/UserDashboardView";
+import { getServerAuthState } from "@/lib/auth/serverState";
 import { getUserListingStats, getUserListings } from "@/lib/marketplace";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+type DashboardListings = Awaited<ReturnType<typeof getUserListings>>;
+type DashboardStats = Awaited<ReturnType<typeof getUserListingStats>>;
 
 export default async function DashboardPage() {
-  try {
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user }
-    } = await supabase.auth.getUser();
+  const authState = await getServerAuthState();
 
-    if (!user) {
-      redirect("/login");
-    }
-
-    const [listings, stats] = await Promise.all([
-      getUserListings(user.id),
-      getUserListingStats(user.id)
-    ]);
-
-    const userName =
-      typeof user.user_metadata?.full_name === "string"
-        ? user.user_metadata.full_name
-        : user.email?.split("@")[0] ?? "მომხმარებელი";
-
-    return (
-      <UserDashboardView
-        userName={userName}
-        userEmail={user.email ?? ""}
-        listings={listings}
-        stats={stats}
-      />
-    );
-  } catch {
+  if (!authState.isLoggedIn || !authState.userId) {
     redirect("/login");
   }
+
+  let listings: DashboardListings = [];
+  let stats: DashboardStats = {
+    vipTier: "free" as const,
+    vipExpiresAt: null as string | null,
+    activeCount: 0,
+    limitCount: 2
+  };
+
+  try {
+    [listings, stats] = await Promise.all([
+      getUserListings(authState.userId),
+      getUserListingStats(authState.userId)
+    ]);
+  } catch {
+    listings = [];
+    stats = {
+      vipTier: "free",
+      vipExpiresAt: null,
+      activeCount: 0,
+      limitCount: 2
+    };
+  }
+
+  const userName = authState.fullName ?? authState.email?.split("@")[0] ?? "მომხმარებელი";
+
+  return (
+    <UserDashboardView
+      userName={userName}
+      userEmail={authState.email ?? ""}
+      listings={listings}
+      stats={stats}
+    />
+  );
 }

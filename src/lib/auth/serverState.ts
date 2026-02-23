@@ -44,20 +44,29 @@ export async function getServerAuthState(): Promise<AuthState> {
   try {
     const supabase = await createServerSupabaseClient();
     const {
-      data: { user }
+      data: { user },
+      error: authError
     } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (authError || !user) {
       return anonymousAuthState;
     }
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("is_admin, role, full_name")
-      .eq("id", user.id)
-      .maybeSingle<ProfileRow>();
+    let profile: ProfileRow | null = null;
 
-    return mapAuthState(user, profile ?? null);
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("is_admin, role, full_name")
+        .eq("id", user.id)
+        .maybeSingle<ProfileRow>();
+
+      profile = data ?? null;
+    } catch {
+      profile = null;
+    }
+
+    return mapAuthState(user, profile);
   } catch {
     return anonymousAuthState;
   }
@@ -81,20 +90,29 @@ export async function getRouteAuthState(request: NextRequest): Promise<AuthState
     );
 
     const {
-      data: { user }
+      data: { user },
+      error: authError
     } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (authError || !user) {
       return anonymousAuthState;
     }
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("is_admin, role, full_name")
-      .eq("id", user.id)
-      .maybeSingle<ProfileRow>();
+    let profile: ProfileRow | null = null;
 
-    return mapAuthState(user, profile ?? null);
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("is_admin, role, full_name")
+        .eq("id", user.id)
+        .maybeSingle<ProfileRow>();
+
+      profile = data ?? null;
+    } catch {
+      profile = null;
+    }
+
+    return mapAuthState(user, profile);
   } catch {
     return anonymousAuthState;
   }

@@ -9,7 +9,7 @@ type GoogleOAuthButtonProps = {
   nextPath?: string;
 };
 
-export function GoogleOAuthButton({ nextPath = "/" }: GoogleOAuthButtonProps) {
+export function GoogleOAuthButton({ nextPath = "/dashboard" }: GoogleOAuthButtonProps) {
   const { t } = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

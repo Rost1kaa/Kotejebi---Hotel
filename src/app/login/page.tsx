@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   const params = await searchParams;
-  const nextPath = sanitizeRedirectPath(params.next);
+  const nextPath = sanitizeRedirectPath(params.next ?? "/dashboard");
 
   return <LoginForm nextPath={nextPath} />;
 }

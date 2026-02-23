@@ -12,7 +12,7 @@ type LoginFormProps = {
   nextPath?: string;
 };
 
-export function LoginForm({ nextPath = "/" }: LoginFormProps) {
+export function LoginForm({ nextPath = "/dashboard" }: LoginFormProps) {
   const router = useRouter();
   const { locale, t } = useLocale();
 
