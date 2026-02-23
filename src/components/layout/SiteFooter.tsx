@@ -139,17 +139,6 @@ export function SiteFooter() {
                 <FooterLink href="/terms" label={t("footer.terms")} />
               </li>
             </ul>
-
-            <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-100">
-              <p className="text-sm font-semibold text-slate-900">{t("footer.ctaTitle")}</p>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{t("footer.ctaBody")}</p>
-              <Link
-                href="/register"
-                className="mt-3 inline-flex items-center rounded-xl bg-[#86EFAC] px-4 py-2 text-sm font-semibold text-emerald-900 transition-colors hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2"
-              >
-                {t("footer.ctaAction")}
-              </Link>
-            </div>
           </section>
         </div>
 

@@ -131,7 +131,7 @@ export function HomePageView({ featuredListings }: HomePageViewProps) {
                 {text.heroPrimary}
               </Link>
               <Link
-                href="/dashboard/listings/new"
+                href="/start-listing"
                 className="rounded-xl border border-emerald-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-emerald-50"
               >
                 {text.heroSecondary}
@@ -252,7 +252,7 @@ export function HomePageView({ featuredListings }: HomePageViewProps) {
         <h2 className="text-2xl font-bold text-slate-900">{text.finalCtaTitle}</h2>
         <p className="mt-2 max-w-2xl text-sm text-slate-600">{text.finalCtaBody}</p>
         <Link
-          href="/dashboard/listings/new"
+          href="/start-listing"
           className="mt-5 inline-flex rounded-xl bg-emerald-400 px-5 py-3 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-500"
         >
           {text.finalCtaButton}
