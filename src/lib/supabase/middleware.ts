@@ -17,9 +17,7 @@ export function createMiddlewareSupabaseClient(
   }
 
   let response = NextResponse.next({
-    request: {
-      headers: request.headers
-    }
+    request
   });
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -31,9 +29,7 @@ export function createMiddlewareSupabaseClient(
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
 
         response = NextResponse.next({
-          request: {
-            headers: request.headers
-          }
+          request
         });
 
         cookiesToSet.forEach(({ name, value, options }) => {

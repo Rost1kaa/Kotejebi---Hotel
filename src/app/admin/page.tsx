@@ -1,27 +1,37 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { AdminDashboardView } from "@/components/dashboard/AdminDashboardView";
 import { getServerAuthState } from "@/lib/auth/serverState";
-import { getAdminCottages, type Cottage } from "@/lib/cottagesDb";
+import { getAdminDashboardData, type AdminDashboardData } from "@/lib/adminDashboard";
+
+const emptyData: AdminDashboardData = {
+  stats: {
+    totalUsers: 0,
+    totalListings: 0,
+    pendingListings: 0
+  },
+  listings: [],
+  users: []
+};
 
 export default async function AdminPage() {
   const authState = await getServerAuthState();
 
   if (!authState.isLoggedIn) {
-    redirect("/login");
+    redirect("/login?next=/admin");
   }
 
   if (!authState.isAdmin) {
     redirect("/dashboard");
   }
 
-  let cottages: Cottage[] = [];
+  let data = emptyData;
 
   try {
-    cottages = await getAdminCottages();
+    data = await getAdminDashboardData();
   } catch {
-    cottages = [];
+    data = emptyData;
   }
 
-  return <AdminDashboardView cottages={cottages} />;
+  return <AdminDashboardView initialData={data} />;
 }

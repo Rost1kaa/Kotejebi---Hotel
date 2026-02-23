@@ -1,15 +1,19 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 
 import { CaptchaBlock } from "@/components/auth/CaptchaBlock";
 import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
 import { useLocale } from "@/lib/providers/LocaleProvider";
 
-export function RegisterForm() {
+type RegisterFormProps = {
+  nextPath?: string;
+};
+
+export function RegisterForm({ nextPath = "/dashboard" }: RegisterFormProps) {
   const router = useRouter();
   const { locale, t } = useLocale();
 
@@ -18,15 +22,37 @@ export function RegisterForm() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaUnavailable, setCaptchaUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const loginHref = useMemo(() => {
+    if (!nextPath || nextPath === "/dashboard") {
+      return "/login";
+    }
+
+    return `/login?next=${encodeURIComponent(nextPath)}`;
+  }, [nextPath]);
+
+  const captchaUnavailableMessage = useMemo(
+    () =>
+      locale === "en"
+        ? "Security verification is unavailable because the CAPTCHA script is blocked."
+        : "უსაფრთხოების გადამოწმება ვერ ჩაიტვირთა, რადგან CAPTCHA სკრიპტი დაბლოკილია.",
+    [locale]
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (password !== confirmPassword) {
       setError(t("auth.passwordMismatch"));
+      return;
+    }
+
+    if (captchaUnavailable) {
+      setError(captchaUnavailableMessage);
       return;
     }
 
@@ -69,7 +95,7 @@ export function RegisterForm() {
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace(nextPath);
       router.refresh();
     } catch {
       setError(t("auth.genericError"));
@@ -86,7 +112,7 @@ export function RegisterForm() {
       </div>
 
       <div className="space-y-4">
-        <GoogleOAuthButton nextPath="/dashboard" />
+        <GoogleOAuthButton nextPath={nextPath} />
 
         <div className="flex items-center gap-3">
           <span className="h-px flex-1 bg-emerald-100" />
@@ -157,7 +183,10 @@ export function RegisterForm() {
             />
           </div>
 
-          <CaptchaBlock onChange={setCaptchaToken} />
+          <CaptchaBlock
+            onChange={setCaptchaToken}
+            onUnavailableChange={setCaptchaUnavailable}
+          />
 
           {error ? (
             <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
@@ -173,7 +202,7 @@ export function RegisterForm() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || captchaUnavailable}
             className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-emerald-300"
           >
             {loading ? t("common.loading") : t("auth.submitRegister")}
@@ -181,8 +210,8 @@ export function RegisterForm() {
         </form>
 
         <p className="text-sm text-slate-600">
-          {t("auth.haveAccount")} {" "}
-          <Link href="/login" className="font-semibold text-emerald-600 hover:text-emerald-700">
+          {t("auth.haveAccount")}{" "}
+          <Link href={loginHref} className="font-semibold text-emerald-600 hover:text-emerald-700">
             {t("common.login")}
           </Link>
         </p>

@@ -62,8 +62,10 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isDashboardRoute = pathname.startsWith("/dashboard");
   const isAdminRoute = pathname.startsWith("/admin");
+  const isNewListingRoute =
+    pathname === "/listings/new" || pathname.startsWith("/listings/new/");
 
-  if ((isDashboardRoute || isAdminRoute) && !user) {
+  if ((isDashboardRoute || isAdminRoute || isNewListingRoute) && !user) {
     return redirectToLogin(request, getResponse());
   }
 

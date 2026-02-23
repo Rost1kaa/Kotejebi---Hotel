@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 
 import { CaptchaBlock } from "@/components/auth/CaptchaBlock";
 import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
@@ -19,11 +19,33 @@ export function LoginForm({ nextPath = "/dashboard" }: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaUnavailable, setCaptchaUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const registerHref = useMemo(() => {
+    if (!nextPath || nextPath === "/dashboard") {
+      return "/register";
+    }
+
+    return `/register?next=${encodeURIComponent(nextPath)}`;
+  }, [nextPath]);
+
+  const captchaUnavailableMessage = useMemo(
+    () =>
+      locale === "en"
+        ? "Security verification is unavailable because the CAPTCHA script is blocked."
+        : "უსაფრთხოების გადამოწმება ვერ ჩაიტვირთა, რადგან CAPTCHA სკრიპტი დაბლოკილია.",
+    [locale]
+  );
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (captchaUnavailable) {
+      setError(captchaUnavailableMessage);
+      return;
+    }
 
     if (!captchaToken) {
       setError(t("auth.captchaMissing"));
@@ -110,7 +132,10 @@ export function LoginForm({ nextPath = "/dashboard" }: LoginFormProps) {
             />
           </div>
 
-          <CaptchaBlock onChange={setCaptchaToken} />
+          <CaptchaBlock
+            onChange={setCaptchaToken}
+            onUnavailableChange={setCaptchaUnavailable}
+          />
 
           {error ? (
             <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
@@ -120,19 +145,26 @@ export function LoginForm({ nextPath = "/dashboard" }: LoginFormProps) {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || captchaUnavailable}
             className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-emerald-300"
           >
             {loading ? t("common.loading") : t("auth.submitLogin")}
           </button>
         </form>
 
-        <p className="text-sm text-slate-600">
-          {t("auth.noAccount")} {" "}
-          <Link href="/register" className="font-semibold text-emerald-600 hover:text-emerald-700">
-            {t("common.register")}
-          </Link>
-        </p>
+        <div className="space-y-1 text-sm text-slate-600">
+          <p>
+            {t("auth.noAccount")}{" "}
+            <Link href={registerHref} className="font-semibold text-emerald-600 hover:text-emerald-700">
+              {t("common.register")}
+            </Link>
+          </p>
+          <p>
+            <Link href="/forgot-password" className="font-semibold text-emerald-600 hover:text-emerald-700">
+              {locale === "en" ? "Forgot password?" : "დაგავიწყდა პაროლი?"}
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );
